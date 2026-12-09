@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <!-- Left: Camera + Laser Overlay -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="#000000">
+
+        <!-- Hidden/Background UVC Camera TextureView -->
+        <com.jiangdg.ausbc.widget.AspectRatioTextureView
+            android:id="@+id/cameraTextureView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Processed Frame + HUD Overlay -->
+        <ImageView
+            android:id="@+id/ivProcessed"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/tvCameraStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="#AA000000"
+            android:padding="14dp"
+            android:text="Waiting for USB OTG Camera..."
+            android:textColor="@color/accent"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <!-- Right: Sidebar Controls -->
+    <LinearLayout
+        android:layout_width="320dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:orientation="vertical">
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/lblHeader"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="🎯  LASER GUIDE"
+                android:textColor="@color/accent"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnToggleSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:backgroundTint="@color/panel_2"
+                android:text="⚙  Settings"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Settings Scroll Panel -->
+        <ScrollView
+            android:id="@+id/settingsScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/panel"
+            android:padding="10dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Language -->
+                <TextView
+                    android:id="@+id/lblLang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🌐  Language"
+                    android:textColor="@color/accent"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgLang"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/rbAr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="العربية"
+                        android:textColor="@color/text" />
+
+                    <RadioButton
+                        android:id="@+id/rbEn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:text="English"
+                        android:textColor="@color/text" />
+                </RadioGroup>
+
+                <!-- Mask Preview -->
+                <TextView
+                    android:id="@+id/lblMaskPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="🔍  Laser Preview"
+                    android:textColor="@color/accent"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivMaskPreview"
+                    android:layout_width="160dp"
+                    android:layout_height="120dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="4dp"
+                    android:background="#000000"
+                    android:scaleType="fitCenter" />
+
+                <!-- Saturation -->
+                <TextView
+                    android:id="@+id/lblSaturation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="⚡  Saturation: 170"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbSaturation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="255" />
+
+                <!-- Min Area -->
+                <TextView
+                    android:id="@+id/lblMinArea"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="🧹  Min Area: 20"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbMinArea"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="200" />
+
+                <!-- Roundness -->
+                <TextView
+                    android:id="@+id/lblRoundness"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Roundness: 0.45"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbRoundness"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100" />
+
+                <CheckBox
+                    android:id="@+id/cbFilterShape"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Enable roundness filter"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <!-- Center X -->
+                <TextView
+                    android:id="@+id/lblCenterX"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="🎯  Center X: 480"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbCenterX"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="960" />
+
+                <!-- Center Y -->
+                <TextView
+                    android:id="@+id/lblCenterY"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="🎯  Center Y: 360"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbCenterY"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="720" />
+
+                <!-- ROI Radius -->
+                <TextView
+                    android:id="@+id/lblRoiRadius"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="ROI Radius: 330"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbRoiRadius"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="400" />
+
+                <!-- Deadband -->
+                <TextView
+                    android:id="@+id/lblDeadband"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Deadband: 5"
+                    android:textColor="@color/text"
+                    android:textSize="12sp" />
+
+                <SeekBar
+                    android:id="@+id/sbDeadband"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100" />
+
+                <!-- Reset Center & Save Settings Buttons -->
+                <Button
+                    android:id="@+id/btnResetCenter"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/panel_2"
+                    android:text="⟲  Reset Center"
+                    android:textColor="@color/accent"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnSaveSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:backgroundTint="@color/accent"
+                    android:text="💾  Save Settings"
+                    android:textColor="#000000"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Live Data Panel -->
+        <LinearLayout
+            android:id="@+id/liveDataPanel"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingTop="8dp">
+
+            <TextView
+                android:id="@+id/lblLive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="📊  LIVE DATA"
+                android:textColor="@color/accent"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLiveInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@color/panel"
+                android:fontFamily="monospace"
+                android:padding="10dp"
+                android:text="—"
+                android:textColor="@color/text"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Credit Footer -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="6dp"
+            android:background="@color/border" />
+
+        <TextView
+            android:id="@+id/lblCredit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="Designed by Eng. Mohamed Teama"
+            android:textColor="@color/accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lblPhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="📞  01093087546"
+            android:textColor="@color/text_dim"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>
