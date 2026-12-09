@@ -1,133 +1,120 @@
 package com.teama.laserguide
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageFormat
-import android.graphics.Rect
-import android.graphics.YuvImage
+import android.hardware.usb.UsbDevice
 import android.os.Bundle
+import android.view.SurfaceHolder
 import android.view.View
 import android.widget.SeekBar
 import android.widget.Toast
-import com.jiangdg.ausbc.MultiCameraClient
-import com.jiangdg.ausbc.base.CameraActivity
-import com.jiangdg.ausbc.callback.ICameraStateCallBack
-import com.jiangdg.ausbc.callback.IPreviewDataCallBack
-import com.jiangdg.ausbc.camera.bean.CameraRequest
-import com.jiangdg.ausbc.widget.AspectRatioTextureView
-import com.jiangdg.ausbc.widget.IAspectRatio
+import androidx.appcompat.app.AppCompatActivity
+import com.herohan.uvcapp.CameraHelper
+import com.herohan.uvcapp.ICameraHelper
+import com.serenegiant.usb.IFrameCallback
+import com.serenegiant.usb.UVCCamera
 import com.teama.laserguide.databinding.ActivityMainBinding
-import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
-class MainActivity : CameraActivity(), IPreviewDataCallBack {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var settingsManager: SettingsManager
     private lateinit var currentSettings: LaserSettings
 
+    private var cameraHelper: ICameraHelper? = null
     private var settingsVisible = false
     private val processingExecutor = Executors.newSingleThreadExecutor()
+
     @Volatile
     private var isProcessing = false
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        settingsManager = SettingsManager(this)
-        currentSettings = settingsManager.load()
-        applySettingsToUi()
-        retranslate()
-    }
-
-    override fun getRootView(): View {
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setupUiListeners()
-        return binding.root
-    }
-
-    override fun getCameraView(): IAspectRatio = binding.cameraTextureView
-
-    override fun getCameraViewContainer(): android.view.ViewGroup? = null
-
-    override fun getCameraRequest(): CameraRequest {
-        return CameraRequest.Builder()
-            .setPreviewWidth(960)
-            .setPreviewHeight(720)
-            .setRenderMode(CameraRequest.RenderMode.OPENGL)
-            .create()
-    }
-
-    override fun onCameraState(
-        self: MultiCameraClient.ICamera,
-        code: ICameraStateCallBack.State,
-        msg: String?
-    ) {
-        runOnUiThread {
-            when (code) {
-                ICameraStateCallBack.State.OPENED -> {
-                    binding.tvCameraStatus.visibility = View.GONE
-                    self.addPreviewDataCallBack(this)
-                }
-                ICameraStateCallBack.State.CLOSED -> {
-                    binding.tvCameraStatus.visibility = View.VISIBLE
-                    binding.tvCameraStatus.text = if (currentSettings.lang == "ar")
-                        "تم فصل الكاميرا (OTG)" else "USB OTG Camera Disconnected"
-                }
-                ICameraStateCallBack.State.ERROR -> {
-                    binding.tvCameraStatus.visibility = View.VISIBLE
-                    binding.tvCameraStatus.text = "Camera Error: $msg"
-                }
-            }
+    private val stateCallback = object : ICameraHelper.StateCallback {
+        override fun onAttach(device: UsbDevice) {
+            cameraHelper?.selectDevice(device)
         }
-    }
 
-    override fun onPreviewData(
-        data: ByteArray?,
-        width: Int,
-        height: Int,
-        format: IPreviewDataCallBack.DataFormat
-    ) {
-        if (data == null || isProcessing) return
-        isProcessing = true
+        override fun onDeviceOpen(device: UsbDevice, isFirstOpen: Boolean) {
+            cameraHelper?.openCamera()
+        }
 
-        processingExecutor.execute {
-            try {
-                val bmp = decodeFrameToBitmap(data, width, height, format)
-                if (bmp != null) {
-                    val result = LaserProcessor.process(bmp, currentSettings)
-                    runOnUiThread {
-                        binding.ivProcessed.setImageBitmap(result.overlayBitmap)
-                        binding.ivMaskPreview.setImageBitmap(result.maskBitmap)
-                        binding.tvLiveInfo.text = result.liveText
+        override fun onCameraOpen(device: UsbDevice) {
+            val helper = cameraHelper ?: return
+            val previewSize = helper.previewSize
+            val w = previewSize?.width ?: 640
+            val h = previewSize?.height ?: 480
+
+            runOnUiThread {
+                binding.tvCameraStatus.visibility = View.GONE
+            }
+
+            if (binding.cameraSurfaceView.holder.surface.isValid) {
+                helper.addSurface(binding.cameraSurfaceView.holder.surface, false)
+            }
+            helper.startPreview()
+
+            helper.setFrameCallback(IFrameCallback { frame ->
+                if (isProcessing) return@IFrameCallback
+                isProcessing = true
+                val copyBuf = ByteArray(frame.remaining())
+                frame.get(copyBuf)
+
+                processingExecutor.execute {
+                    try {
+                        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        bmp.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(copyBuf))
+                        val result = LaserProcessor.process(bmp, currentSettings)
+                        runOnUiThread {
+                            binding.ivProcessed.setImageBitmap(result.overlayBitmap)
+                            binding.ivMaskPreview.setImageBitmap(result.maskBitmap)
+                            binding.tvLiveInfo.text = result.liveText
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        isProcessing = false
                     }
                 }
-            } catch (_: Exception) {
-            } finally {
-                isProcessing = false
+            }, UVCCamera.PIXEL_FORMAT_RGBX)
+        }
+
+        override fun onCameraClose(device: UsbDevice) {
+            runOnUiThread {
+                binding.tvCameraStatus.visibility = View.VISIBLE
+                binding.tvCameraStatus.text = if (currentSettings.lang == "ar")
+                    "تم فصل الكاميرا (OTG)" else "USB OTG Camera Disconnected"
             }
         }
+
+        override fun onDeviceClose(device: UsbDevice) {}
+        override fun onDetach(device: UsbDevice) {}
+        override fun onCancel(device: UsbDevice) {}
     }
 
-    private fun decodeFrameToBitmap(
-        data: ByteArray,
-        width: Int,
-        height: Int,
-        format: IPreviewDataCallBack.DataFormat
-    ): Bitmap? {
-        return when (format) {
-            IPreviewDataCallBack.DataFormat.NV21 -> {
-                val yuv = YuvImage(data, ImageFormat.NV21, width, height, null)
-                val out = ByteArrayOutputStream()
-                yuv.compressToJpeg(Rect(0, 0, width, height), 85, out)
-                val bytes = out.toByteArray()
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        settingsManager = SettingsManager(this)
+        currentSettings = settingsManager.load()
+
+        setupUiListeners()
+        applySettingsToUi()
+        retranslate()
+
+        binding.cameraSurfaceView.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                cameraHelper?.addSurface(holder.surface, false)
             }
-            IPreviewDataCallBack.DataFormat.RGBA -> {
-                val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                bmp.copyPixelsFromBuffer(ByteBuffer.wrap(data))
-                bmp
+
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
+
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                cameraHelper?.removeSurface(holder.surface)
             }
+        })
+
+        cameraHelper = CameraHelper().apply {
+            setStateCallback(stateCallback)
         }
     }
 
@@ -232,6 +219,8 @@ class MainActivity : CameraActivity(), IPreviewDataCallBack {
 
     override fun onDestroy() {
         super.onDestroy()
+        cameraHelper?.release()
+        cameraHelper = null
         processingExecutor.shutdown()
     }
 }

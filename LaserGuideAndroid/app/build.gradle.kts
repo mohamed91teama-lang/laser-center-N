@@ -43,6 +43,6 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
 
-    // USB OTG UVC Camera Library (AndroidUSBCamera)
-    implementation("com.github.jiangdongguo.AndroidUSBCamera:libausbc:3.3.3")
+    // USB OTG UVC Camera Library (Maven Central - reliable, no JitPack 404s)
+    implementation("com.herohan:UVCAndroid:1.0.13")
 }
